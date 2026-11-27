@@ -1,20 +1,20 @@
 {
-  "updated": "27-11-2026 10:55 AM",
+  "updated": "27-11-2026 11:20 AM",
   "usd_rate": 92.345212,
-  "total_inr": 2980.0,
-  "total_usd": 32.27,
+  "total_inr": 5502980.0,
+  "total_usd": 59591.39,
   "products": [
+    {
+      "product": "Notebook",
+      "qty": 68,
+      "sales_inr": 5500780.0,
+      "sales_usd": 59567.57
+    },
     {
       "product": "Bag",
       "qty": 2,
       "sales_inr": 1700.0,
       "sales_usd": 18.41
-    },
-    {
-      "product": "Notebook",
-      "qty": 13,
-      "sales_inr": 780.0,
-      "sales_usd": 8.45
     },
     {
       "product": "Pen",
@@ -35,6 +35,10 @@
     {
       "date": "22-11-2026",
       "sales_inr": 2180.0
+    },
+    {
+      "date": "23-11-2026",
+      "sales_inr": 5500000.0
     }
   ],
   "entries": [
@@ -72,6 +76,13 @@
       "qty": 8,
       "price": 60.0,
       "amount": 480.0
+    },
+    {
+      "date": "23-11-2026",
+      "product": "Notebook",
+      "qty": 55,
+      "price": 100000.0,
+      "amount": 5500000.0
     }
   ]
 }
