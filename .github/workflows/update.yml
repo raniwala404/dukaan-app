@@ -1,7 +1,6 @@
 name: Update Data
+# Ab website sheet ko seedha padhti hai, isliye ye robot sirf haath se chalta hai.
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
