@@ -16,12 +16,18 @@ usd_rate = api["rates"]["INR"]
 
 # ---------- 3. Logic: product-wise total ----------
 summary = defaultdict(lambda: {"qty": 0, "sales": 0})
+by_date = defaultdict(float)
+entries = []
 for r in rows:
     if not r.get("Product"):
         continue
     amount = int(r["Qty"]) * float(r["Price"])
     summary[r["Product"]]["qty"] += int(r["Qty"])
     summary[r["Product"]]["sales"] += amount
+    by_date[str(r["Date"])] += amount
+    entries.append({"date": str(r["Date"]), "product": r["Product"],
+                    "qty": int(r["Qty"]), "price": float(r["Price"]),
+                    "amount": round(amount, 2)})
 
 products = []
 for name, v in summary.items():
@@ -52,6 +58,8 @@ result = {
     "total_inr": total,
     "total_usd": round(total / usd_rate, 2),
     "products": products,
+    "by_date": [{"date": d, "sales_inr": round(v, 2)} for d, v in by_date.items()],
+    "entries": entries,
 }
 with open("data.json", "w", encoding="utf-8") as f:
     json.dump(result, f, ensure_ascii=False, indent=2)
