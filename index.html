@@ -189,7 +189,6 @@
     <div class="refresh-row">
       <span id="updated-top">Data load ho raha hai…</span>
       <button type="button" id="refresh">↻ Refresh</button>
-      <a id="run-now" href="https://github.com/raniwala404/dukaan-app/actions/workflows/update.yml" target="_blank" rel="noopener">Sheet se abhi update karo</a>
     </div>
     <div class="total-row">
       <div>
@@ -232,7 +231,7 @@
 
 <footer>
   <span id="updated">Data load ho raha hai…</span>
-  <span>Har 15 minute me apne aap update hota hai</span>
+  <span>Har 1 minute me sheet se apne aap update hota hai</span>
 </footer>
 
 <script>
@@ -298,22 +297,64 @@ function render(d) {
   document.getElementById("ft-amt").textContent = inr(a);
 }
 
+// ---------- Live data: sheet se seedha (Apps Script doGet, koi trigger nahi) ----------
+const LIVE_URL = "https://script.google.com/macros/s/AKfycby5rAIyES8XHEn546k2MHWw9qm9FIIonP4h3xBA21OaY0lYQWZbvzVLum_uGjmZVqL-/exec";
+const num = v => Number(String(v).replace(/[^0-9.\-]/g, "")) || 0;
+let usdRate = null, rateAt = 0;
+
+async function getRate() {
+  if (usdRate && Date.now() - rateAt < 60 * 60 * 1000) return usdRate;   // ghante me ek baar
+  try {
+    const r = await fetch("https://open.er-api.com/v6/latest/USD").then(r => r.json());
+    usdRate = r.rates.INR; rateAt = Date.now();
+  } catch (e) { if (!usdRate) usdRate = 92.35; }
+  return usdRate;
+}
+
+function build(rows, rate) {
+  const byP = {}, byD = {}, entries = [];
+  rows.forEach(r => {
+    if (!r.Product) return;
+    const qty = num(r.Qty), price = num(r.Price), amount = qty * price;
+    byP[r.Product] = byP[r.Product] || { qty: 0, sales: 0 };
+    byP[r.Product].qty += qty; byP[r.Product].sales += amount;
+    byD[r.Date] = (byD[r.Date] || 0) + amount;
+    entries.push({ date: r.Date, product: r.Product, qty, price, amount });
+  });
+  const products = Object.entries(byP).map(([product, v]) => ({
+    product, qty: v.qty, sales_inr: +v.sales.toFixed(2), sales_usd: +(v.sales / rate).toFixed(2)
+  })).sort((a, b) => b.sales_inr - a.sales_inr);
+  const total = products.reduce((s, p) => s + p.sales_inr, 0);
+  const now = new Date().toLocaleString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return {
+    updated: now, usd_rate: rate, total_inr: total, total_usd: +(total / rate).toFixed(2),
+    products, by_date: Object.entries(byD).map(([date, v]) => ({ date, sales_inr: v })), entries
+  };
+}
+
 const btn = document.getElementById("refresh");
-function load() {
+async function load() {
   btn.disabled = true;
   btn.textContent = "Laa raha hai…";
-  return fetch("data.json?" + Date.now(), { cache: "no-store" })
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { render(d); btn.textContent = "↻ Refresh"; })
-    .catch(() => {
-      document.getElementById("updated-top").textContent = "Data nahi mila. Thodi der baad Refresh dabaiye.";
-      btn.textContent = "↻ Dobara koshish";
-    })
-    .finally(() => { btn.disabled = false; });
+  try {
+    let d;
+    if (LIVE_URL.startsWith("https://")) {
+      const [res, rate] = await Promise.all([fetch(LIVE_URL + "?t=" + Date.now()).then(r => r.json()), getRate()]);
+      d = build(res.rows, rate);
+    } else {
+      d = await fetch("data.json?" + Date.now(), { cache: "no-store" }).then(r => r.json());
+    }
+    render(d);
+    btn.textContent = "↻ Refresh";
+  } catch (e) {
+    document.getElementById("updated-top").textContent = "Sheet se data nahi aaya. Refresh dabaiye.";
+    btn.textContent = "↻ Dobara koshish";
+  }
+  btn.disabled = false;
 }
 btn.addEventListener("click", load);
 load();
-setInterval(load, 5 * 60 * 1000);   // har 5 minute me khud bhi naya data dekhega
+setInterval(load, 60 * 1000);   // har 1 minute me sheet se naya data
 </script>
 </body>
 </html>
